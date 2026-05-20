@@ -14,7 +14,9 @@ import {
   Lock, Unlock, ChevronRight, Power, Cpu, Shield,
   Brain, FileText, CloudSun, Bell, Send, Globe
 } from 'lucide-react';
-import HandGestureControl from './HandGestureControl.jsx';
+import BootCinematic from './components/BootCinematic.jsx';
+import NeuralVisionPanel from './components/NeuralVisionPanel.jsx';
+import { playSongOnYoutube } from './lib/youtubePlay.js';
 import { CONTACTS } from './data/contacts.js';
 import { SPEECH_LANG, t } from './i18n/translations.js';
 import { loadMemory, saveMemory, loadNotes, saveNotes, loadLocale, saveLocale } from './lib/jarvisStorage.js';
@@ -27,34 +29,8 @@ import WeatherNewsPanel from './components/features/WeatherNewsPanel.jsx';
 import RemindersPanel from './components/features/RemindersPanel.jsx';
 import AutomationPanel from './components/features/AutomationPanel.jsx';
 
-/** Public Piped API mirrors (no key) — resolves a playable YouTube video id for search queries. */
-const PIPED_MIRRORS = [
-  'https://pipedapi.kavin.rocks',
-  'https://pipedapi.adminforge.de',
-  'https://pipedapi.syncpundit.io',
-];
-
-async function resolveYoutubeVideoId(query) {
-  for (const base of PIPED_MIRRORS) {
-    try {
-      const reqUrl = `${base}/search?q=${encodeURIComponent(query)}&filter=videos`;
-      const r = await fetch(reqUrl);
-      if (!r.ok) continue;
-      const data = await r.json();
-      const items = data.items || [];
-      const stream = items.find((i) => i.type === 'stream') || items[0];
-      if (stream?.url) {
-        const m = stream.url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-        if (m) return m[1];
-      }
-    } catch {
-      /* try next mirror */
-    }
-  }
-  return null;
-}
-
 const DEFAULT_WEATHER_COORDS = { lat: 19.076, lon: 72.8777 };
+const JARVIS_BLUE = '#3b82f6';
 
 // --- CONTACTS imported from ./data/contacts.js ---
 
@@ -82,7 +58,7 @@ const AIOrb = ({ color, isListening, dreamMode, isUnlocked, onUnlock }) => {
     }
   });
 
-  const orbColor = dreamMode ? "#bc13fe" : (isUnlocked ? color : "#ff3333");
+  const orbColor = dreamMode ? '#818cf8' : (isUnlocked ? color : '#ef4444');
 
   return (
     <group onClick={!isUnlocked ? onUnlock : undefined}>
@@ -138,7 +114,7 @@ const BackgroundParticles = ({ dreamMode, isUnlocked }) => {
     }
   });
 
-  const color = dreamMode ? "#bc13fe" : (isUnlocked ? "#00f2ff" : "#ff3333");
+  const color = dreamMode ? '#818cf8' : (isUnlocked ? JARVIS_BLUE : '#ef4444');
 
   return (
     <points ref={points}>
@@ -170,7 +146,7 @@ const FloatingGrid = ({ dreamMode }) => {
   return (
     <group ref={gridRef}>
       <gridHelper 
-        args={[100, 50, dreamMode ? "#8b5cf6" : "#06b6d4", dreamMode ? "#4c1d95" : "#083344"]} 
+        args={[100, 50, dreamMode ? '#6366f1' : '#3b82f6', dreamMode ? '#312e81' : '#0f172a']} 
         position={[0, -5, 0]} 
       />
     </group>
@@ -179,10 +155,11 @@ const FloatingGrid = ({ dreamMode }) => {
 
 const GlassCard = ({ children, className, delay = 0 }) => (
   <motion.div
-    initial={{ opacity: 0, y: 20, scale: 0.95 }}
-    animate={{ opacity: 1, y: 0, scale: 1 }}
-    transition={{ duration: 0.8, delay, ease: [0.16, 1, 0.3, 1] }}
-    className={`glass-panel p-6 rounded-2xl ${className}`}
+    initial={{ opacity: 0, y: 24, scale: 0.96, filter: 'blur(8px)' }}
+    animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+    transition={{ duration: 0.65, delay, ease: [0.16, 1, 0.3, 1] }}
+    whileHover={{ boxShadow: '0 0 40px rgba(37,99,235,0.2)' }}
+    className={`premium-glass p-6 rounded-2xl ${className}`}
   >
     {children}
   </motion.div>
@@ -192,10 +169,10 @@ const TerminalLog = ({ logs }) => (
   <div className="h-full overflow-y-auto font-rajdhani text-sm space-y-1 pr-2">
     {logs.map((log, i) => (
       <div key={i} className="flex gap-2">
-        <span className={log.type === 'ai' ? 'text-lumina-cyan' : log.type === 'error' ? 'text-red-500' : log.type === 'user' ? 'text-amber-400/90' : 'text-gray-400'}>
+        <span className={log.type === 'ai' ? 'text-blue-400' : log.type === 'error' ? 'text-red-500' : log.type === 'user' ? 'text-amber-400/90' : 'text-gray-400'}>
           {log.type === 'ai' ? 'λ JARVIS:' : log.type === 'system' ? '§ SYS:' : log.type === 'user' ? '◆ YOU:' : '>'}
         </span>
-        <span className={log.type === 'ai' ? 'cyan-glow-text' : 'text-white'}>{log.text}</span>
+        <span className={log.type === 'ai' ? 'blue-glow-text' : 'text-white'}>{log.text}</span>
       </div>
     ))}
   </div>
@@ -216,8 +193,8 @@ const MusicVisualizer = ({ active, dreamMode }) => {
             duration: 0.5 + Math.random() * 0.5,
             ease: "easeInOut"
           }}
-          className={`w-1 rounded-full ${dreamMode ? 'bg-lumina-purple' : 'bg-lumina-cyan'}`}
-          style={{ boxShadow: active ? `0 0 10px ${dreamMode ? '#bc13fe' : '#00f2ff'}` : 'none' }}
+          className={`w-1 rounded-full ${dreamMode ? 'bg-indigo-400' : 'bg-blue-400'}`}
+          style={{ boxShadow: active ? `0 0 10px ${dreamMode ? '#818cf8' : JARVIS_BLUE}` : 'none' }}
         />
       ))}
     </div>
@@ -275,8 +252,6 @@ export default function App() {
 
       recognitionRef.current = recognition;
     }
-
-    setTimeout(() => setBooting(false), 3000);
 
     const handleMouseMove = (e) => {
       setMousePos({ x: (e.clientX / window.innerWidth - 0.5) * 2, y: (e.clientY / window.innerHeight - 0.5) * 2 });
@@ -399,22 +374,14 @@ export default function App() {
     else if (cmd.includes('play ') || cmd.includes('play song')) {
       let song = cmd.replace('play song', '').replace('play', '').trim();
       if (song) {
-        response = `Locating ${song} and opening in-hud playback.`;
+        response = `Opening YouTube for ${song}. Playing in HUD and new tab.`;
         setCurrentMusic(song);
         setIsMusicPlaying(true);
         setActiveTab('music');
         setYoutubeEmbedUrl(null);
         void (async () => {
-          const vid = await resolveYoutubeVideoId(song);
-          if (vid) {
-            setYoutubeEmbedUrl(
-              `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1`
-            );
-          } else {
-            setYoutubeEmbedUrl(
-              `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(song)}&autoplay=1&mute=1&playsinline=1`
-            );
-          }
+          const { embedUrl } = await playSongOnYoutube(song);
+          if (embedUrl) setYoutubeEmbedUrl(embedUrl);
         })();
       } else {
         response = "Please specify a song name.";
@@ -592,35 +559,17 @@ export default function App() {
     [addLog, toggleListening]
   );
 
-  if (booting) {
-    return (
-      <div className="h-screen w-screen bg-black flex flex-col items-center justify-center relative overflow-hidden">
-        <div className="scanline"></div>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="relative flex flex-col items-center"
-        >
-          <div className="w-32 h-32 mb-8 relative">
-            <div className="absolute inset-0 border-2 border-lumina-cyan rounded-full animate-ping opacity-25"></div>
-            <div className="absolute inset-0 border-2 border-lumina-cyan rounded-full animate-spin border-t-transparent"></div>
-          </div>
-          <h1 className="font-orbitron text-4xl font-black cyan-glow-text tracking-[0.5em]">JARVIS</h1>
-          <p className="mt-4 font-rajdhani text-xs tracking-widest text-white/30">SYSTEM LOADING...</p>
-        </motion.div>
-      </div>
-    );
-  }
-
   return (
-    <div className={`h-screen w-screen relative overflow-hidden transition-colors duration-1000 ${dreamMode ? 'bg-[#100018]' : 'bg-[#050505]'}`}>
+    <>
+      {booting && <BootCinematic onComplete={() => setBooting(false)} />}
+    <div className={`h-screen w-screen relative overflow-hidden transition-colors duration-1000 ${dreamMode ? 'bg-[#0f0a1f]' : 'bg-jarvis-950'}`}>
       <div className="scanline"></div>
       
       <div className="absolute inset-0 z-0 pointer-events-none">
         <Canvas shadows dpr={[1, 2]}>
           <PerspectiveCamera makeDefault position={[0, 0, 8]} />
           <ambientLight intensity={0.5} />
-          <pointLight position={[10, 10, 10]} intensity={1} color={dreamMode ? "#bc13fe" : "#00f2ff"} />
+          <pointLight position={[10, 10, 10]} intensity={1} color={dreamMode ? '#818cf8' : JARVIS_BLUE} />
           
           <PresentationControls
             global
@@ -630,7 +579,7 @@ export default function App() {
             azimuth={[-Math.PI / 4, Math.PI / 4]}
           >
             <AIOrb 
-              color="#00f2ff" 
+              color={JARVIS_BLUE}
               isListening={isListening} 
               dreamMode={dreamMode} 
               isUnlocked={isUnlocked}
@@ -657,17 +606,19 @@ export default function App() {
             animate={{ opacity: 1, y: 0 }}
             className="flex flex-col items-center gap-8"
           >
-            <div 
+            <motion.div 
               onClick={handleUnlock}
-              className="w-48 h-48 rounded-full border-4 border-red-500/30 flex items-center justify-center cursor-pointer group relative transition-all hover:border-red-500"
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.98 }}
+              className="w-48 h-48 rounded-full border-4 border-blue-500/40 flex items-center justify-center cursor-pointer group relative transition-all hover:border-blue-400 shadow-[0_0_60px_rgba(37,99,235,0.35)]"
             >
-              <div className="absolute inset-0 rounded-full bg-red-500/10 scale-0 group-hover:scale-100 transition-transform duration-500"></div>
-              <Lock size={64} className="text-red-500 group-hover:hidden" />
-              <Unlock size={64} className="text-red-500 hidden group-hover:block animate-pulse" />
-            </div>
+              <div className="absolute inset-0 rounded-full bg-blue-500/15 scale-0 group-hover:scale-100 transition-transform duration-500"></div>
+              <Lock size={64} className="text-blue-400 group-hover:hidden" />
+              <Unlock size={64} className="text-blue-300 hidden group-hover:block animate-pulse" />
+            </motion.div>
             <div className="text-center">
-              <h2 className="font-orbitron text-2xl text-red-500 mb-2">SYSTEM LOCKED</h2>
-              <p className="font-rajdhani text-white/40 tracking-[0.2em] uppercase text-sm">Tap the Core to Initiate Biometric Sync</p>
+              <h2 className="font-orbitron text-2xl text-blue-400 mb-2">SYSTEM LOCKED</h2>
+              <p className="font-rajdhani text-blue-200/40 tracking-[0.2em] uppercase text-sm">Tap the Core to Initiate Biometric Sync</p>
             </div>
           </motion.div>
         </div>
@@ -678,9 +629,10 @@ export default function App() {
       <AnimatePresence>
         {isUnlocked && (
           <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="absolute inset-0 z-10 flex flex-col p-8 pointer-events-none"
+            initial={{ opacity: 0, filter: 'blur(12px)' }}
+            animate={{ opacity: 1, filter: 'blur(0px)' }}
+            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+            className="absolute inset-0 z-10 flex flex-col p-6 md:p-8 pointer-events-none"
           >
             <header className="flex justify-between items-start pointer-events-auto">
               <motion.div
@@ -688,8 +640,8 @@ export default function App() {
                 animate={{ x: 0, opacity: 1 }}
                 className="flex flex-col"
               >
-                <h1 className={`font-orbitron text-4xl font-black tracking-tighter ${dreamMode ? 'text-lumina-purple shadow-[#bc13fe]' : 'cyan-glow-text'}`}>
-                  JARVIS <span className="font-light opacity-50">PRO</span>
+                <h1 className={`font-orbitron text-4xl font-black tracking-tighter ${dreamMode ? 'text-indigo-300' : 'blue-glow-text'}`}>
+                  JARVIS <span className="font-light opacity-50 text-blue-300/60">NEXUS</span>
                 </h1>
                 <div className="flex items-center gap-2 mt-2 font-rajdhani text-xs tracking-widest text-white/40">
                   <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
@@ -700,13 +652,13 @@ export default function App() {
               <div className="flex gap-4 flex-wrap justify-end">
                 <GlassCard className="px-4 py-2">
                   <div className="font-rajdhani text-[10px] text-white/40 uppercase tracking-tighter">{t(locale, 'emotion')}</div>
-                  <div className={`font-orbitron text-xs mt-0.5 ${emotionLabel ? (dreamMode ? 'text-lumina-purple' : 'text-lumina-cyan') : 'text-white/30'}`}>
+                  <div className={`font-orbitron text-xs mt-0.5 ${emotionLabel ? 'text-blue-400' : 'text-white/30'}`}>
                     {emotionLabel ? emotionLabel.toUpperCase() : t(locale, 'noFace')}
                   </div>
                 </GlassCard>
                 <GlassCard className="px-4 py-2">
                   <div className="font-rajdhani text-[10px] text-white/40 uppercase tracking-tighter">{t(locale, 'gesture')}</div>
-                  <div className={`font-orbitron text-xs mt-0.5 ${gestureLabel ? (dreamMode ? 'text-lumina-purple' : 'text-lumina-cyan') : 'text-white/30'}`}>
+                  <div className={`font-orbitron text-xs mt-0.5 ${gestureLabel ? 'text-blue-400' : 'text-white/30'}`}>
                     {gestureLabel
                       ? ({
                           pinch: 'PINCH',
@@ -749,13 +701,10 @@ export default function App() {
                     type="button"
                     title={t(locale, `tabs.${item.id}`)}
                     onClick={() => setActiveTab(item.id)}
-                    className={`w-full aspect-square rounded-2xl flex flex-col items-center justify-center transition-all duration-300 group gap-0.5
-                      ${activeTab === item.id 
-                        ? (dreamMode ? 'bg-lumina-purple/20 border-lumina-purple' : 'bg-lumina-cyan/20 border-lumina-cyan') 
-                        : 'bg-white/5 border-transparent hover:bg-white/10'} 
-                      border`}
+                    className={`w-full aspect-square rounded-2xl flex flex-col items-center justify-center transition-all duration-300 group gap-0.5 border
+                      ${activeTab === item.id ? 'nav-tab-active' : 'bg-white/5 border-transparent hover:bg-blue-500/10 hover:border-blue-500/30'}`}
                   >
-                    <item.icon size={20} className={activeTab === item.id ? (dreamMode ? 'text-lumina-purple' : 'text-lumina-cyan') : 'text-white/40 group-hover:text-white'} />
+                    <item.icon size={20} className={activeTab === item.id ? 'text-blue-400' : 'text-white/40 group-hover:text-blue-200'} />
                     <span className="font-rajdhani text-[7px] text-white/35 leading-none text-center px-0.5 line-clamp-2">{t(locale, `tabs.${item.id}`)}</span>
                   </button>
                 ))}
@@ -764,7 +713,16 @@ export default function App() {
               <div className="flex-1 flex flex-col gap-8 pointer-events-none">
                 <div className="flex-1 grid grid-cols-12 gap-8 pointer-events-auto">
                   <div className="col-span-8 flex flex-col gap-8">
-                    <GlassCard className="flex-1 relative overflow-hidden flex flex-col">
+                    <GlassCard className="flex-1 relative overflow-hidden flex flex-col min-h-[420px]">
+                      <AnimatePresence mode="wait">
+                      <motion.div
+                        key={activeTab}
+                        initial={{ opacity: 0, x: 20, filter: 'blur(6px)' }}
+                        animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                        exit={{ opacity: 0, x: -16, filter: 'blur(4px)' }}
+                        transition={{ duration: 0.35 }}
+                        className="w-full h-full flex flex-col"
+                      >
                       {activeTab === 'dashboard' && (
                         <div className="w-full h-full flex flex-col">
                           <h2 className="font-orbitron text-xl uppercase tracking-widest opacity-60 mb-8">Central Command</h2>
@@ -806,9 +764,7 @@ export default function App() {
                       {activeTab === 'music' && (
                         <div className="w-full h-full flex flex-col items-stretch gap-4 overflow-y-auto min-h-[320px]">
                           <div
-                            className={`w-full max-w-3xl mx-auto rounded-xl overflow-hidden border bg-black/50 aspect-video ${
-                              dreamMode ? 'border-lumina-purple/30 shadow-[0_0_48px_rgba(188,19,254,0.12)]' : 'border-lumina-cyan/25 shadow-[0_0_48px_rgba(0,242,255,0.08)]'
-                            }`}
+                            className="w-full max-w-3xl mx-auto rounded-xl overflow-hidden border border-blue-500/30 bg-black/50 aspect-video shadow-[0_0_48px_rgba(37,99,235,0.15)]"
                           >
                             {youtubeEmbedUrl ? (
                               <iframe
@@ -837,10 +793,20 @@ export default function App() {
                               />
                               <Music size={40} className={isMusicPlaying ? 'text-lumina-cyan animate-pulse' : 'text-white/20'} />
                             </div>
-                            <h3 className="font-orbitron text-lg mb-1 text-center px-2">{currentMusic || 'Idle — Awaiting Selection'}</h3>
-                            <p className="font-rajdhani text-[10px] text-white/30 text-center mb-3 max-w-md">
-                              Autoplay starts muted (browser policy). Unmute in the player for sound.
+                            <h3 className="font-orbitron text-lg mb-1 text-center px-2 text-blue-100">{currentMusic || 'Idle — Awaiting Selection'}</h3>
+                            <p className="font-rajdhani text-[10px] text-blue-300/40 text-center mb-3 max-w-md">
+                              Say &quot;play song name&quot; — opens YouTube in a new tab + plays here.
                             </p>
+                            {currentMusic && (
+                              <motion.button
+                                type="button"
+                                whileTap={{ scale: 0.97 }}
+                                className="btn-premium mb-4"
+                                onClick={() => void playSongOnYoutube(currentMusic).then(({ embedUrl }) => embedUrl && setYoutubeEmbedUrl(embedUrl))}
+                              >
+                                OPEN ON YOUTUBE
+                              </motion.button>
+                            )}
                             <MusicVisualizer active={isMusicPlaying} dreamMode={dreamMode} />
                           </div>
                         </div>
@@ -935,30 +901,41 @@ export default function App() {
                           </div>
                         </div>
                       )}
+                      </motion.div>
+                      </AnimatePresence>
                     </GlassCard>
                   </div>
 
-                  <div className="col-span-4 flex flex-col gap-8">
-                    <GlassCard className="flex-1 flex flex-col items-center justify-center text-center relative overflow-hidden">
-                      <div className={`w-32 h-32 rounded-full border-2 ${isListening ? 'border-lumina-cyan shadow-[0_0_30px_rgba(0,242,255,0.3)]' : 'border-white/10'} flex items-center justify-center transition-all duration-500`}>
+                  <div className="col-span-4 flex flex-col gap-5 min-h-0">
+                    <NeuralVisionPanel
+                      enabled={isUnlocked}
+                      onGesture={onHandGesture}
+                      onStatus={setGestureLabel}
+                      onEmotionStatus={setEmotionLabel}
+                    />
+
+                    <GlassCard className="flex flex-col items-center justify-center text-center py-6">
+                      <div className={`w-28 h-28 rounded-full border-2 ${isListening ? 'border-blue-400 shadow-[0_0_40px_rgba(59,130,246,0.35)]' : 'border-white/10'} flex items-center justify-center transition-all duration-500`}>
                         {isListening ? (
-                          <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ repeat: Infinity, duration: 1 }}>
-                            <Mic size={40} className="text-lumina-cyan" />
+                          <motion.div animate={{ scale: [1, 1.15, 1] }} transition={{ repeat: Infinity, duration: 1 }}>
+                            <Mic size={36} className="text-blue-400" />
                           </motion.div>
                         ) : (
-                          <MicOff size={40} className="text-white/10" />
+                          <MicOff size={36} className="text-white/10" />
                         )}
                       </div>
-                      <h3 className="font-orbitron text-lg mt-6">{isListening ? t(locale, 'listening') : t(locale, 'micStandby')}</h3>
-                      <button 
+                      <h3 className="font-orbitron text-base mt-4">{isListening ? t(locale, 'listening') : t(locale, 'micStandby')}</h3>
+                      <motion.button 
+                        type="button"
                         onClick={toggleListening}
-                        className="mt-8 px-8 py-3 rounded-full bg-lumina-cyan/10 border border-lumina-cyan/50 font-orbitron text-[10px] tracking-widest hover:bg-lumina-cyan hover:text-black transition-all"
+                        whileTap={{ scale: 0.96 }}
+                        className="mt-5 btn-premium"
                       >
                         {isListening ? t(locale, 'deactivateVoice') : t(locale, 'activateVoice')}
-                      </button>
+                      </motion.button>
                     </GlassCard>
 
-                    <GlassCard className="h-48 flex flex-col justify-between">
+                    <GlassCard className="h-40 flex flex-col justify-between">
                       <div className="flex justify-between items-center">
                         <span className="font-orbitron text-[10px] text-white/30">SYSTEM SECURITY</span>
                         <Shield size={16} className="text-green-500" />
@@ -974,7 +951,7 @@ export default function App() {
               <div className="flex gap-8 font-rajdhani text-[10px] tracking-widest text-white/30 uppercase">
                 <div className="flex flex-col">
                   <span>Connection</span>
-                  <span className="text-lumina-cyan font-bold">SECURE // P2P</span>
+                  <span className="text-blue-400 font-bold">SECURE // P2P</span>
                 </div>
               </div>
               <button onClick={() => window.location.reload()} className="p-2 rounded-lg bg-red-500/10 border border-red-500/30 text-red-500 hover:bg-red-500 hover:text-white transition-all">
@@ -985,16 +962,8 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <HandGestureControl
-        enabled={isUnlocked}
-        dreamMode={dreamMode}
-        onGesture={onHandGesture}
-        onStatus={setGestureLabel}
-        onEmotionStatus={setEmotionLabel}
-      />
-
       <motion.div
-        className={`fixed w-6 h-6 rounded-full pointer-events-none z-50 blur-md ${dreamMode ? 'bg-lumina-purple/30' : 'bg-lumina-cyan/30'}`}
+        className={`fixed w-6 h-6 rounded-full pointer-events-none z-50 blur-md ${dreamMode ? 'bg-indigo-400/30' : 'bg-blue-400/35'}`}
         animate={{
           x: (mousePos.x + 1) * window.innerWidth / 2 - 12,
           y: (mousePos.y + 1) * window.innerHeight / 2 - 12,
@@ -1002,5 +971,6 @@ export default function App() {
         transition={{ type: 'spring', damping: 20, stiffness: 150 }}
       />
     </div>
+    </>
   );
 }

@@ -7,6 +7,15 @@ export default {
   theme: {
     extend: {
       colors: {
+        'lumina-cyan': '#60a5fa',
+        'lumina-purple': '#818cf8',
+        jarvis: {
+          400: '#60a5fa',
+          500: '#3b82f6',
+          600: '#2563eb',
+          700: '#1d4ed8',
+          950: '#020617',
+        },
         cyan: {
           400: '#22d3ee',
           500: '#06b6d4',

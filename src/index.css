@@ -3,85 +3,106 @@
 @tailwind utilities;
 
 :root {
-  --neon-cyan: #06b6d4;
-  --neon-violet: #8b5cf6;
-  --neon-blue: #3b82f6;
-  --glass-bg: rgba(15, 23, 42, 0.6);
-  --glass-border: rgba(255, 255, 255, 0.1);
+  --jarvis-blue: #3b82f6;
+  --jarvis-blue-light: #60a5fa;
+  --jarvis-blue-deep: #1d4ed8;
+  --jarvis-bg: #020617;
+  --jarvis-panel: rgba(15, 23, 42, 0.72);
+  --glass-border: rgba(59, 130, 246, 0.22);
 }
 
 @layer base {
   body {
-    @apply bg-black text-white overflow-hidden m-0 p-0 selection:bg-cyan-500/30;
+    @apply text-white overflow-hidden m-0 p-0 selection:bg-blue-500/30;
     font-family: 'Rajdhani', sans-serif;
+    background: var(--jarvis-bg);
   }
 }
 
 @layer components {
+  .premium-glass {
+    @apply backdrop-blur-2xl rounded-2xl;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.85) 0%, rgba(30, 58, 138, 0.12) 100%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      0 0 0 1px rgba(59, 130, 246, 0.06) inset,
+      0 20px 50px -12px rgba(0, 0, 0, 0.65),
+      0 0 80px -20px rgba(37, 99, 235, 0.25);
+  }
+
   .glass-panel {
-    @apply backdrop-blur-xl border border-white/10 rounded-2xl bg-slate-900/40;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+    @apply premium-glass;
   }
 
-  .neon-text-cyan {
-    text-shadow: 0 0 10px rgba(6, 182, 212, 0.5), 0 0 20px rgba(6, 182, 212, 0.3);
+  .blue-glow-text {
+    color: #e0f2fe;
+    text-shadow:
+      0 0 20px rgba(59, 130, 246, 0.8),
+      0 0 40px rgba(37, 99, 235, 0.4);
   }
 
-  .neon-border-cyan {
-    @apply border border-cyan-500/50;
-    box-shadow: 0 0 15px rgba(6, 182, 212, 0.2), inset 0 0 15px rgba(6, 182, 212, 0.1);
+  .cyan-glow-text {
+    @apply blue-glow-text;
+  }
+
+  .grid-bg {
+    @apply absolute inset-0 pointer-events-none hologram-grid opacity-[0.12];
   }
 
   .hologram-grid {
-    background-image: linear-gradient(rgba(6, 182, 212, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(6, 182, 212, 0.05) 1px, transparent 1px);
-    background-size: 50px 50px;
+    background-image:
+      linear-gradient(rgba(59, 130, 246, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59, 130, 246, 0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
   }
 
   .scanline {
     width: 100%;
-    height: 100px;
+    height: 120px;
     z-index: 99;
     background: linear-gradient(
       0deg,
       rgba(0, 0, 0, 0) 0%,
-      rgba(6, 182, 212, 0.1) 50%,
+      rgba(59, 130, 246, 0.12) 50%,
       rgba(0, 0, 0, 0) 100%
     );
-    opacity: 0.1;
+    opacity: 0.15;
     position: fixed;
     bottom: 100%;
     pointer-events: none;
-    animation: scanline 8s linear infinite;
+    animation: scanline 7s linear infinite;
   }
 
-  .btn-futuristic {
-    @apply relative overflow-hidden px-6 py-2 rounded-lg transition-all duration-300;
-    background: linear-gradient(90deg, rgba(6, 182, 212, 0.1), rgba(139, 92, 246, 0.1));
-    border: 1px solid rgba(6, 182, 212, 0.3);
+  .btn-premium {
+    @apply relative overflow-hidden px-6 py-2.5 rounded-xl transition-all duration-300 font-orbitron text-[10px] tracking-widest;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(59, 130, 246, 0.1));
+    border: 1px solid rgba(96, 165, 250, 0.45);
+    box-shadow: 0 0 20px rgba(37, 99, 235, 0.2);
   }
 
-  .btn-futuristic:hover {
-    @apply border-cyan-400;
-    background: linear-gradient(90deg, rgba(6, 182, 212, 0.2), rgba(139, 92, 246, 0.2));
-    box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
+  .btn-premium:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 0 32px rgba(59, 130, 246, 0.45);
+    transform: translateY(-1px);
+  }
+
+  .nav-tab-active {
+    background: linear-gradient(180deg, rgba(59, 130, 246, 0.25), rgba(37, 99, 235, 0.08));
+    border-color: rgba(96, 165, 250, 0.5);
+    box-shadow: 0 0 24px rgba(37, 99, 235, 0.3);
   }
 }
 
 *::-webkit-scrollbar {
-  display: none;
+  width: 4px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(59, 130, 246, 0.35);
+  border-radius: 4px;
 }
 
 canvas {
   touch-action: none;
-}
-
-.perspective-1000 {
-  perspective: 1000px;
-}
-
-.glitch-text {
-  animation: glitch 1s linear infinite;
 }
 
 @keyframes scanline {
@@ -89,14 +110,8 @@ canvas {
   100% { transform: translateY(110vh); }
 }
 
-@keyframes glitch {
-  2%, 64% { transform: translate(2px,0) skew(0deg); }
-  4%, 60% { transform: translate(-2px,0) skew(0deg); }
-  62% { transform: translate(0,0) skew(5deg); }
-}
-
 .music-bar {
-  @apply bg-cyan-400 w-1 rounded-full mx-[1px];
+  @apply bg-blue-400 w-1 rounded-full mx-[1px];
   animation: music-bar 1s ease-in-out infinite alternate;
 }
 
